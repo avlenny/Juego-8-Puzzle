@@ -1,0 +1,81 @@
+#include <SFML/Graphics.hpp>
+#include <algorithm> // Para swap
+#include <random>//para el shuffle
+#include <string>
+#include <vector>
+class Tablero{
+	private:
+		int tablero[3][3]={};
+		public:
+		Tablero(){//constructor del tablero que llama a funcion de generar un tablero
+			cargarTablero();
+		}
+		void cargarTablero(){//funcion lista para usarse que cera un tablero que se puede resolver
+				std::vector<int>numeros={0,1,2,3,4,5,6,7,8};
+			std::vector<int>solucion={1,2,3,4,5,6,7,8,0};
+			std::random_device rd;//plantamos semilla que es mejor que poner con rand()
+			std::mt19937 g(rd());//aqui es ese generador de numeros
+			int inversiones;
+			do{
+				std::shuffle(numeros.begin(),numeros.end(),g);
+				inversiones=0;
+				for(int i=0;i<8;i++){
+					if(numeros[i]==0)continue;
+					for(int j=i+1;j<9;j++){
+						if(numeros[j]!=0 &&numeros[i]>numeros[j]){
+							inversiones++;
+						}
+					}
+				}
+				if(numeros==solucion){
+					inversiones=1;//por si nosel orden correcto no lo valga 
+				}
+			}while(inversiones%2!=0);//para que se pueda resolver tiene que ser par
+			int index=0;//ahora vamos a poner el acomodo
+			for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					tablero[i][j]=numeros[index];
+					index++;
+				}
+			}
+		}
+		int getValor(int fila,int columna){//funcion que nos va a servir para el swap y saber si es =0}
+			return tablero[fila][columna];
+		}
+		bool trySwaap(int filaClic,int colClic){
+			//aqui vamos a mover los valores 
+			//primero vamos a sacar la posicion del que este en c
+			int fila0;
+			int col0;
+			for(int f=0;f<3;f++){
+				for(int c=0;c<3;c++){
+					if(tablero[f][c]==0){
+						fila0=f;
+						col0=c;
+					}
+				}
+			}
+			//aqui ya sabemos las dos posiciones y haremos el swap si se puede
+			if(abs(filaClic-fila0)+abs(colClic-col0)==1){//como tiene que esta estrictamente a lado tiene que estar en misma fila o col por eso da uno por lo distinto
+				std::swap(tablero[filaClic][colClic],tablero[fila0][col0]);
+				return true;
+			}
+			return false;//es decir que trataron de mover una que no estaba a lado de la vacia
+		}
+};
+
+int main() {
+    sf::RenderWindow window(sf::VideoMode({800, 600}), "Proyectiiiiiiiiiiiin");
+    window.setFramerateLimit(60);
+    while (window.isOpen()) {
+        while (const std::optional event = window.pollEvent()) {
+            if (event->is<sf::Event::Closed>()) {
+                window.close();
+            }
+		}
+	
+		window.clear(sf::Color::White);
+		// Aquí puedes dibujar el tablero y las piezas del 8-puzzle
+		window.display();
+	}
+	return 0;}

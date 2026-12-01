@@ -1,0 +1,12 @@
+build
+out
+.cache
+.idea
+.vs
+.vscode
+
+# Agregados recomendados:
+output/
+*.exe
+*.o
+*.obj
