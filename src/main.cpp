@@ -1,8 +1,67 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm> // Para swap
-#include <random>//para el shuffle
+#include <cstdlib> 
+#include <list> // para la tabla hash
+#include <queue> // para el priority queue
+#include <random>    //para el shuffle
 #include <string>
 #include <vector>
+
+struct Estado {
+    int m[3][3];
+};
+
+struct Posicion {
+    int fil;
+    int col;
+};
+
+class Heuristica {
+public:
+    virtual ~Heuristica() = default;
+    virtual int calcular(const Estado &actual, const Estado &meta) const = 0; // funcion para saber cuantos movimientos faltan para llegar a donde le toca la ficha
+};
+
+// suma para saber 
+class HeuristicaManhattan : public Heuristica {
+public:
+    int calcular(const Estado &actual, const Estado &meta) const override
+    {
+        int filMeta[9], colMeta[9]; // guardo en que fil y col está cada valor en la meta
+        for (int f = 0; f < 3; f++) {
+            for (int c = 0; c < 3; c++) {
+                filMeta[meta.m[f][c]] = f;
+                colMeta[meta.m[f][c]] = c;
+            }
+        }
+
+        int suma = 0;
+        for (int f = 0; f < 3; f++) {
+            for (int c = 0; c < 3; c++) {
+                int valor = actual.m[f][c];
+                if (valor == 0)
+                    continue; // el espacio solo no cuenta
+                suma += abs(f - filMeta[valor]) + abs(c - colMeta[valor]);
+            }
+        }
+        return suma;
+    }
+};
+
+class HeuristicaHamming : public Heuristica
+{
+public:
+    int calcular(const Estado &actual, const Estado &meta) const override
+    {
+        int malCol = 0; // para las piezas que no están en su lugar
+        for (int f = 0; f < 3; f++)
+            for (int c = 0; c < 3; c++)
+                if (actual.m[f][c] != 0 && actual.m[f][c] != meta.m[f][c])
+                    malCol++;
+        return malCol;
+    }
+};
+
 class Tablero{
 	private:
 		int tablero[3][3]={};
