@@ -6,47 +6,37 @@
 #include <random> //para el shuffle
 #include <string>
 #include <vector>
-class TablaHash{
-	private:
-	std::unordered_map<int,Estado>tabla;
-	public:
-		void insertar(const Estado& estado){
-			int hash=0;
-			//la funcion que se hara es convertir la matriz en un int grande aprovechando que cada matriz es distinta
-			for(int i=0;i<3;i++){
-				for(int j=0;j<3;j++){
-					hash=hash*10+estado.m[i][j];//aqui solo vamos recorriendo hasta tener nuestro int
-
-				}
-			}
-			//vamos a indexar
-			tabla[hash]=estado;
-		}
-		int encontrarClave(const Estado &estado)const{
-			int hash=0;
-				for(int i=0;i<3;i++){
-				for(int j=0;j<3;j++){
-					hash=hash*10+estado.m[i][j];//se copio el codigo de arriba para sacar el valor
-
-				}
-			}
-			if(tabla.find(hash)!=tabla.end()){//si esta dentro o no
-				return hash;
-			}
-			else {
-				return -1;
-			}
-		}
-};
-struct Estado
-{
-	int m[3][3];
-};
 
 struct Posicion
 {
 	int fil;
 	int col;
+};
+
+struct Estado
+{
+	int m[3][3];
+
+	bool operator==(const Estado &otro) const // aquí vemos si dos estados son iguales y si sus casillas coinciden
+	{
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				if (m[i][j] != otro.m[i][j])
+					return false;
+		return true;
+	}
+
+	bool operator!=(const Estado &otro) const { 
+		return !(*this == otro); 
+	}
+
+	Posicion buscarVacio() const {
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				if (m[i][j] == 0)
+					return {i, j};
+		return {0, 0};
+	}
 };
 
 class Heuristica
@@ -101,7 +91,40 @@ public:
 	}
 };
 
-class ResolA
+class TablaHash{
+	private:
+	std::unordered_map<int,Estado>tabla;
+	public:
+		void insertar(const Estado& estado){
+			int hash=0;
+			//la funcion que se hara es convertir la matriz en un int grande aprovechando que cada matriz es distinta
+			for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//aqui solo vamos recorriendo hasta tener nuestro int
+
+				}
+			}
+			//vamos a indexar
+			tabla[hash]=estado;
+		}
+		int encontrarClave(const Estado &estado)const{
+			int hash=0;
+				for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//se copio el codigo de arriba para sacar el valor
+
+				}
+			}
+			if(tabla.find(hash)!=tabla.end()){//si esta dentro o no
+				return hash;
+			}
+			else {
+				return -1;
+			}
+		}
+};
+
+class AEstrella
 {
 	// arbol de búsqueda
 private:
@@ -134,7 +157,7 @@ private:
 	bool metaEncontda;
 
 	public:
-		ResolA(const Heuristica *heuris) : heuris(heuris), metaEncontda(0);
+		AEstrella(const Heuristica *heuris) : heuris(heuris), metaEncontda(0);
 }
 
 class Tablero
@@ -147,6 +170,9 @@ public:
 	{ // constructor del tablero que llama a funcion de generar un tablero
 		cargarTablero();
 	}
+
+	explicit Tablero(const Estado &e) : tablero(e) {} // crea un tablero a partir de un estado
+
 	void cargarTablero()
 	{ // funcion lista para usarse que cera un tablero que se puede resolver
 		std::vector<int> numeros = {0, 1, 2, 3, 4, 5, 6, 7, 8};
@@ -221,6 +247,7 @@ public:
 
 int main()
 {
+
 	sf::RenderWindow window(sf::VideoMode({800, 600}), "Proyectiiiiiiiiiiiin");
 	window.setFramerateLimit(60);
 	while (window.isOpen())
