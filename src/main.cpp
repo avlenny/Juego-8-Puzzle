@@ -1,12 +1,43 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm> // Para swap
 #include <cstdlib>
-#include <list>	  // para la tabla hash
+#include <unordered_map>  // para la tabla hash
 #include <queue>  // para el priority queue
 #include <random> //para el shuffle
 #include <string>
 #include <vector>
+class TablaHash{
+	private:
+	std::unordered_map<int,Estado>tabla;
+	public:
+		void insertar(const Estado& estado){
+			int hash=0;
+			//la funcion que se hara es convertir la matriz en un int grande aprovechando que cada matriz es distinta
+			for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//aqui solo vamos recorriendo hasta tener nuestro int
 
+				}
+			}
+			//vamos a indexar
+			tabla[hash]=estado;
+		}
+		int encontrarClave(const Estado &estado)const{
+			int hash=0;
+				for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//se copio el codigo de arriba para sacar el valor
+
+				}
+			}
+			if(tabla.find(hash)!=tabla.end()){//si esta dentro o no
+				return hash;
+			}
+			else {
+				return -1;
+			}
+		}
+};
 struct Estado
 {
 	int m[3][3];
@@ -109,7 +140,7 @@ private:
 class Tablero
 {
 private:
-	int tablero[3][3] = {};
+	Estado tablero;
 
 public:
 	Tablero()
@@ -149,14 +180,17 @@ public:
 		{
 			for (int j = 0; j < 3; j++)
 			{
-				tablero[i][j] = numeros[index];
+				tablero.m[i][j] = numeros[index];
 				index++;
 			}
 		}
 	}
-	int getValor(int fila, int columna)
+	int getValor(int fila, int columna)const
 	{ // funcion que nos va a servir para el swap y saber si es =0}
-		return tablero[fila][columna];
+		return tablero.m[fila][columna];
+	}
+	Estado GetEstado()const{
+		return tablero;
 	}
 	bool trySwaap(int filaClic, int colClic)
 	{
@@ -168,7 +202,7 @@ public:
 		{
 			for (int c = 0; c < 3; c++)
 			{
-				if (tablero[f][c] == 0)
+				if (tablero.m[f][c] == 0)
 				{
 					fila0 = f;
 					col0 = c;
@@ -178,7 +212,7 @@ public:
 		// aqui ya sabemos las dos posiciones y haremos el swap si se puede
 		if (abs(filaClic - fila0) + abs(colClic - col0) == 1)
 		{ // como tiene que esta estrictamente a lado tiene que estar en misma fila o col por eso da uno por lo distinto
-			std::swap(tablero[filaClic][colClic], tablero[fila0][col0]);
+			std::swap(tablero.m[filaClic][colClic], tablero.m[fila0][col0]);
 			return true;
 		}
 		return false; // es decir que trataron de mover una que no estaba a lado de la vacia
