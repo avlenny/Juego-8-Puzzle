@@ -1,140 +1,207 @@
 #include <SFML/Graphics.hpp>
 #include <algorithm> // Para swap
-#include <cstdlib> 
-#include <list> // para la tabla hash
-#include <queue> // para el priority queue
-#include <random>    //para el shuffle
+#include <cstdlib>
+#include <list>	  // para la tabla hash
+#include <queue>  // para el priority queue
+#include <random> //para el shuffle
 #include <string>
 #include <vector>
 
-struct Estado {
-    int m[3][3];
+struct Estado
+{
+	int m[3][3];
 };
 
-struct Posicion {
-    int fil;
-    int col;
+struct Posicion
+{
+	int fil;
+	int col;
 };
 
-class Heuristica {
+class Heuristica
+{
 public:
-    virtual ~Heuristica() = default;
-    virtual int calcular(const Estado &actual, const Estado &meta) const = 0; // funcion para saber cuantos movimientos faltan para llegar a donde le toca la ficha
+	virtual ~Heuristica() = default;
+	virtual int calcular(const Estado &actual, const Estado &meta) const = 0; // funcion para saber cuantos movimientos faltan para llegar a donde le toca la ficha
 };
 
-// suma para saber 
-class HeuristicaManhattan : public Heuristica {
+// suma para saber
+class HeuristicaManhattan : public Heuristica
+{
 public:
-    int calcular(const Estado &actual, const Estado &meta) const override
-    {
-        int filMeta[9], colMeta[9]; // guardo en que fil y col está cada valor en la meta
-        for (int f = 0; f < 3; f++) {
-            for (int c = 0; c < 3; c++) {
-                filMeta[meta.m[f][c]] = f;
-                colMeta[meta.m[f][c]] = c;
-            }
-        }
+	int calcular(const Estado &actual, const Estado &meta) const override
+	{
+		int filMeta[9], colMeta[9]; // guardo en que fil y col está cada valor en la meta
+		for (int f = 0; f < 3; f++)
+		{
+			for (int c = 0; c < 3; c++)
+			{
+				filMeta[meta.m[f][c]] = f;
+				colMeta[meta.m[f][c]] = c;
+			}
+		}
 
-        int suma = 0;
-        for (int f = 0; f < 3; f++) {
-            for (int c = 0; c < 3; c++) {
-                int valor = actual.m[f][c];
-                if (valor == 0)
-                    continue; // el espacio solo no cuenta
-                suma += abs(f - filMeta[valor]) + abs(c - colMeta[valor]);
-            }
-        }
-        return suma;
-    }
+		int suma = 0;
+		for (int f = 0; f < 3; f++)
+		{
+			for (int c = 0; c < 3; c++)
+			{
+				int valor = actual.m[f][c];
+				if (valor == 0)
+					continue; // el espacio solo no cuenta
+				suma += abs(f - filMeta[valor]) + abs(c - colMeta[valor]);
+			}
+		}
+		return suma;
+	}
 };
 
 class HeuristicaHamming : public Heuristica
 {
 public:
-    int calcular(const Estado &actual, const Estado &meta) const override
-    {
-        int malCol = 0; // para las piezas que no están en su lugar
-        for (int f = 0; f < 3; f++)
-            for (int c = 0; c < 3; c++)
-                if (actual.m[f][c] != 0 && actual.m[f][c] != meta.m[f][c])
-                    malCol++;
-        return malCol;
-    }
+	int calcular(const Estado &actual, const Estado &meta) const override
+	{
+		int malCol = 0; // para las piezas que no están en su lugar
+		for (int f = 0; f < 3; f++)
+			for (int c = 0; c < 3; c++)
+				if (actual.m[f][c] != 0 && actual.m[f][c] != meta.m[f][c])
+					malCol++;
+		return malCol;
+	}
 };
 
-class Tablero{
-	private:
-		int tablero[3][3]={};
-		public:
-		Tablero(){//constructor del tablero que llama a funcion de generar un tablero
-			cargarTablero();
+class ResolA
+{
+	// arbol de búsqueda
+private:
+	struct Nodo
+	{
+		Estado estado;
+		int g; // sus movimientos/costo
+		int h; // heuristica
+		int padre;
+	}
+
+	struct EntraCola
+	{
+		int f;
+		int h;
+		int idx;
+
+		// cola de prioridad saca el mayor, aquí el menor es prioridad el de arriba es el menor
+		bool operator<(const EntraCola &otra) const
+		{
+			if (f != &otra)
+				return f > otra.f;
+			if (h != otra.h)
+				return h > otra.h;
+			return idx < otra.idx;
 		}
-		void cargarTablero(){//funcion lista para usarse que cera un tablero que se puede resolver
-				std::vector<int>numeros={0,1,2,3,4,5,6,7,8};
-			std::vector<int>solucion={1,2,3,4,5,6,7,8,0};
-			std::random_device rd;//plantamos semilla que es mejor que poner con rand()
-			std::mt19937 g(rd());//aqui es ese generador de numeros
-			int inversiones;
-			do{
-				std::shuffle(numeros.begin(),numeros.end(),g);
-				inversiones=0;
-				for(int i=0;i<8;i++){
-					if(numeros[i]==0)continue;
-					for(int j=i+1;j<9;j++){
-						if(numeros[j]!=0 &&numeros[i]>numeros[j]){
-							inversiones++;
-						}
+	}
+
+	const Heuristica *heuris;
+	bool metaEncontda;
+
+	public:
+		ResolA(const Heuristica *heuris) : heuris(heuris), metaEncontda(0);
+}
+
+class Tablero
+{
+private:
+	int tablero[3][3] = {};
+
+public:
+	Tablero()
+	{ // constructor del tablero que llama a funcion de generar un tablero
+		cargarTablero();
+	}
+	void cargarTablero()
+	{ // funcion lista para usarse que cera un tablero que se puede resolver
+		std::vector<int> numeros = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+		std::vector<int> solucion = {1, 2, 3, 4, 5, 6, 7, 8, 0};
+		std::random_device rd; // plantamos semilla que es mejor que poner con rand()
+		std::mt19937 g(rd());  // aqui es ese generador de numeros
+		int inversiones;
+		do
+		{
+			std::shuffle(numeros.begin(), numeros.end(), g);
+			inversiones = 0;
+			for (int i = 0; i < 8; i++)
+			{
+				if (numeros[i] == 0)
+					continue;
+				for (int j = i + 1; j < 9; j++)
+				{
+					if (numeros[j] != 0 && numeros[i] > numeros[j])
+					{
+						inversiones++;
 					}
 				}
-				if(numeros==solucion){
-					inversiones=1;//por si nosel orden correcto no lo valga 
-				}
-			}while(inversiones%2!=0);//para que se pueda resolver tiene que ser par
-			int index=0;//ahora vamos a poner el acomodo
-			for(int i=0;i<3;i++){
-				for(int j=0;j<3;j++){
-					tablero[i][j]=numeros[index];
-					index++;
+			}
+			if (numeros == solucion)
+			{
+				inversiones = 1; // por si nosel orden correcto no lo valga
+			}
+		} while (inversiones % 2 != 0); // para que se pueda resolver tiene que ser par
+		int index = 0; // ahora vamos a poner el acomodo
+		for (int i = 0; i < 3; i++)
+		{
+			for (int j = 0; j < 3; j++)
+			{
+				tablero[i][j] = numeros[index];
+				index++;
+			}
+		}
+	}
+	int getValor(int fila, int columna)
+	{ // funcion que nos va a servir para el swap y saber si es =0}
+		return tablero[fila][columna];
+	}
+	bool trySwaap(int filaClic, int colClic)
+	{
+		// aqui vamos a mover los valores
+		// primero vamos a sacar la posicion del que este en c
+		int fila0;
+		int col0;
+		for (int f = 0; f < 3; f++)
+		{
+			for (int c = 0; c < 3; c++)
+			{
+				if (tablero[f][c] == 0)
+				{
+					fila0 = f;
+					col0 = c;
 				}
 			}
 		}
-		int getValor(int fila,int columna){//funcion que nos va a servir para el swap y saber si es =0}
-			return tablero[fila][columna];
+		// aqui ya sabemos las dos posiciones y haremos el swap si se puede
+		if (abs(filaClic - fila0) + abs(colClic - col0) == 1)
+		{ // como tiene que esta estrictamente a lado tiene que estar en misma fila o col por eso da uno por lo distinto
+			std::swap(tablero[filaClic][colClic], tablero[fila0][col0]);
+			return true;
 		}
-		bool trySwaap(int filaClic,int colClic){
-			//aqui vamos a mover los valores 
-			//primero vamos a sacar la posicion del que este en c
-			int fila0;
-			int col0;
-			for(int f=0;f<3;f++){
-				for(int c=0;c<3;c++){
-					if(tablero[f][c]==0){
-						fila0=f;
-						col0=c;
-					}
-				}
-			}
-			//aqui ya sabemos las dos posiciones y haremos el swap si se puede
-			if(abs(filaClic-fila0)+abs(colClic-col0)==1){//como tiene que esta estrictamente a lado tiene que estar en misma fila o col por eso da uno por lo distinto
-				std::swap(tablero[filaClic][colClic],tablero[fila0][col0]);
-				return true;
-			}
-			return false;//es decir que trataron de mover una que no estaba a lado de la vacia
-		}
+		return false; // es decir que trataron de mover una que no estaba a lado de la vacia
+	}
 };
 
-int main() {
-    sf::RenderWindow window(sf::VideoMode({800, 600}), "Proyectiiiiiiiiiiiin");
-    window.setFramerateLimit(60);
-    while (window.isOpen()) {
-        while (const std::optional event = window.pollEvent()) {
-            if (event->is<sf::Event::Closed>()) {
-                window.close();
-            }
+int main()
+{
+	sf::RenderWindow window(sf::VideoMode({800, 600}), "Proyectiiiiiiiiiiiin");
+	window.setFramerateLimit(60);
+	while (window.isOpen())
+	{
+		while (const std::optional event = window.pollEvent())
+		{
+			if (event->is<sf::Event::Closed>())
+			{
+				window.close();
+			}
 		}
-	
+
 		window.clear(sf::Color::White);
 		// Aquí puedes dibujar el tablero y las piezas del 8-puzzle
 		window.display();
 	}
-	return 0;}
+	return 0;
+}
