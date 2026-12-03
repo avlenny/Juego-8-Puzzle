@@ -270,8 +270,9 @@ public:
 
 	explicit Tablero(const Estado &e) : tablero(e) {} // crea un tablero a partir de un estado
 
-	void cargarTablero()
+	void cargarTablero(int nivel=2)
 	{ // funcion lista para usarse que cera un tablero que se puede resolver
+		if(nivel==2){//si el nivel es el dos que se genere en aleatorio de verdad(ya teniamos esta funcion)
 		std::vector<int> numeros = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 		std::vector<int> solucion = {1, 2, 3, 4, 5, 6, 7, 8, 0};
 		std::random_device rd; // plantamos semilla que es mejor que poner con rand()
@@ -308,6 +309,43 @@ public:
 			}
 		}
 	}
+	else if(nivel==1){
+		int meta[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 0}};
+		for(int i=0;i<3;i++){
+			for(int j=0;j<3;j++){
+				tablero.m[i][j]=meta[i][j];
+			}
+		}
+		//la estrategia va a ser empezar con la meta y desordenarlo
+		std::random_device rd;//plantamos semilla
+		std::mt19937 g(rd());//ya lo inicializamos
+		std::uniform_int_distribution<int>dist(0,3);//cuatro direcciones
+		int dFil[4] = {-1, 1, 0, 0};
+        int dCol[4] = {0, 0, -1, 1};
+        int fil0 = 2, col0 = 2; // El 0 empieza en la esquina inferior derecha
+        int movAnterior = -1;
+		int pasos=0;
+		while(pasos<12){
+			int dir = dist(g);//la direccion a la que lo vamos a mover
+            if ((dir == 0 && movAnterior == 1) || (dir == 1 && movAnterior == 0) ||//arriba y abajo
+                (dir == 2 && movAnterior == 3) || (dir == 3 && movAnterior == 2))//izquierda derecha
+                continue;
+
+            int nFil = fil0 + dFil[dir];
+            int nCol = col0 + dCol[dir];
+
+            if (nFil >= 0 && nFil < 3 && nCol >= 0 && nCol < 3)
+            {
+                std::swap(tablero.m[fil0][col0], tablero.m[nFil][nCol]);
+                fil0 = nFil;
+                col0 = nCol;
+                movAnterior = dir;
+                pasos++;
+            }
+        }
+		}
+	
+}
 	int getValor(int fila, int columna)const
 	{ // funcion que nos va a servir para el swap y saber si es =0}
 		return tablero.m[fila][columna];
@@ -387,6 +425,8 @@ int main()
 		MODOIA,
 		VICTORIA,
 	};
+	Tablero juego;
+	int nivelactual=1;
 	sf::Text titulo(fuente, "8-PUZZLE", 120);
 	titulo.setFillColor(sf::Color::White);
 	sf::Text manual(fuente,"Modo manual",65);
@@ -419,6 +459,24 @@ int main()
 	sf::FloatRect limiteJugar=jugamosNuevo.getLocalBounds();
 	jugamosNuevo.setOrigin({limiteJugar.position.x + limiteJugar.size.x / 2.f, limiteJugar.position.y + limiteJugar.size.y / 2.f});
 	jugardeNuevo.setOrigin({200.f,50.f});
+	sf::RectangleShape recuadroNivel1({160.f, 70.f});//para los niveles en modo manual
+	recuadroNivel1.setOrigin({80.f, 35.f});
+	recuadroNivel1.setFillColor(colorRecuadros);
+	recuadroNivel1.setOutlineColor(sf::Color::White);
+	sf::RectangleShape recuadroNivel2({160.f, 70.f});
+	recuadroNivel2.setOrigin({80.f, 35.f});
+	recuadroNivel2.setFillColor(colorRecuadros);
+	recuadroNivel2.setOutlineColor(sf::Color::White);
+	sf::Text textoNivel1(fuente, "Nivel 1", 38);
+	textoNivel1.setFillColor(sf::Color::White);
+	sf::FloatRect limN1 = textoNivel1.getLocalBounds();
+	textoNivel1.setOrigin({limN1.position.x + limN1.size.x / 2.f, limN1.position.y + limN1.size.y / 2.f});
+	recuadroNivel1.setOutlineThickness(4.f);
+	sf::Text textoNivel2(fuente, "Nivel 2", 38);
+	textoNivel2.setFillColor(sf::Color::White);
+	sf::FloatRect limN2 = textoNivel2.getLocalBounds();
+	textoNivel2.setOrigin({limN2.position.x + limN2.size.x / 2.f, limN2.position.y + limN2.size.y / 2.f});
+	recuadroNivel2.setOutlineThickness(4.f);
 		sf::FloatRect limites = titulo.getLocalBounds();
 		titulo.setOrigin({limites.position.x + limites.size.x / 2.f, limites.position.y + limites.size.y / 2.f});
 		sf::FloatRect limitesManual=manual.getLocalBounds();//Texto de modo manual
@@ -466,6 +524,11 @@ int main()
 	textoVictoria.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f}); 
 	jugardeNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	jugamosNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
+	float centroDerX = window.getSize().x / 2.f + 362.5f;
+	recuadroNivel1.setPosition({centroDerX - 95.f, 680.f});
+	textoNivel1.setPosition({centroDerX - 95.f, 680.f});
+	recuadroNivel2.setPosition({centroDerX + 95.f, 680.f});
+	textoNivel2.setPosition({centroDerX + 95.f, 680.f});
 	window.setFramerateLimit(60);
 	EstadoJuego estadoActual=EstadoJuego::MENU;
 	while (window.isOpen())
@@ -486,15 +549,28 @@ int main()
                 }
                 else if (recuadroIA.getGlobalBounds().contains(posMouse))
                 {
+					juego.cargarTablero(nivelactual);
                     estadoActual = EstadoJuego::MODOIA;
                 }
+				if(recuadroNivel1.getGlobalBounds().contains(posMouse)){
+					nivelactual=1;
+					recuadroNivel1.setOutlineThickness(4.f);
+    				recuadroNivel2.setOutlineThickness(0.f);
+				}
+				else if(recuadroNivel2.getGlobalBounds().contains(posMouse)){
+					nivelactual=2;
+					recuadroNivel2.setOutlineThickness(4.f);
+    				recuadroNivel1.setOutlineThickness(0.f);
+				}
 			}}}
 			if (estadoActual == EstadoJuego::MENU && pidiendoNombre){
+				
     				if (const auto* texto = event->getIf<sf::Event::TextEntered>()){
         				if (texto->unicode == 13) // confirmamos y entramos a Modo Manual
         				{
             				if (!nombreUsuario.empty()){
         					verificarORegistrarJugador(nombreUsuario);
+							juego.cargarTablero(nivelactual);//por ahora
         					estadoActual = EstadoJuego::MODOMANUAL;
 							}
 						}
@@ -523,6 +599,10 @@ int main()
 		window.draw(modoIa);
 		window.draw(recuadroObjetivo);
 		window.draw(textoObjetivo);
+		window.draw(recuadroNivel1);
+		window.draw(recuadroNivel2);
+		window.draw(textoNivel1);
+		window.draw(textoNivel2);
 		//aqui vamos a dibujar el recuadro ESTATICO
 		for (int fil = 0; fil < 3; ++fil) {
         for (int col = 0; col < 3; ++col) {
