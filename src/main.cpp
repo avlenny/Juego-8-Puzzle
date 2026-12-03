@@ -192,6 +192,25 @@ private:
 		}
 	}
 	
+// recorre los padres desde el nodo idxFinal hasta la raiz y guarda el camino en orden de inicio a fin volteandolo al terminar 
+	// el camino pues es el camino jeje, los movimientos son las casillas movidas en cada movimiento 
+	void reconstruirCamino(const std::vector<Nodo> &nodos, int idxFinal, std::vector<Estado> &camino, std::vector<Posicion> &movimientos) const {
+		camino.clear();
+		movimientos.clear();
+		if (idxFinal < 0 || idxFinal >= (int)nodos.size())
+			return; // indice invalido, no hay camino
+
+		for (int i = idxFinal; i != -1; i = nodos[i].padre) {
+			camino.push_back(nodos[i].estado);
+			if (nodos[i].padre != -1) // la raiz no vino de ningun movimiento
+				movimientos.push_back(nodos[i].movinto);
+		}
+		// se armó de atras hacia adelante, entonces lo volteamos
+		std::reverse(camino.begin(), camino.end());
+		std::reverse(movimientos.begin(), movimientos.end());
+	}
+
+
 	int buscar(const Estado &inicio, const Estado &meta, int maxProfund, std::vector<Nodo> &nodos, int &expandidos, bool &encontroMeta) const {
 		nodos.clear();
 		expandidos = 0;
