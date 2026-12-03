@@ -209,20 +209,48 @@ private:
 		std::reverse(camino.begin(), camino.end());
 		std::reverse(movimientos.begin(), movimientos.end());
 	}
-
-
 	int buscar(const Estado &inicio, const Estado &meta, int maxProfund, std::vector<Nodo> &nodos, int &expandidos, bool &encontroMeta) const {
 		nodos.clear();
 		expandidos = 0;
 		encontroMeta = false;
-
 		nodos.push_back({inicio, 0, heuris->calcular(inicio, meta), -1, {-1, -1}});
+		std::priority_queue<EntraCola>abiertos;
+		std::unordered_map<int,int>mejorG;//para cada estado va a ser lo que hemos tenido
+		std::vector<Nodo>sucesores;
+		abiertos.push({nodos[0].g+nodos[0].h,nodos[0].h,0});
+		mejorG[codificarEstado(inicio)]=0;
+		while(!abiertos.empty()){
+			EntraCola actualCola=abiertos.top();
+			abiertos.pop();
+			int idxActual=actualCola.idx;
+			if(nodos[idxActual].estado==meta){
+				encontroMeta=true;
+				return idxActual;
+			}
+			generarSucesores(nodos,idxActual,meta,sucesores);
+			expandidos++;
+			//aqui en teoria ya tenemos de q lo que podria ser bien
+			for(const Nodo&hijo:sucesores ){
+				if(maxProfund>0&&hijo.g>maxProfund){
+					continue;
+				}
+			if(mejorG.find(codificarEstado(hijo.estado))==mejorG.end()||hijo.g<mejorG[codificarEstado(hijo.estado)]){
+				mejorG[codificarEstado(hijo.estado)]=hijo.g;
+				nodos.push_back(hijo);
+				int indexHijo=nodos.size()-1;
+				abiertos.push({hijo.g+hijo.h,hijo.h,indexHijo});
+			}
+			}
+
+		}
+
+		return -1;
 
 	}
 
 	public:
-		AEstrella(const Heuristica *heuris) : heuris(heuris), metaEncontda(0);
-}
+		AEstrella(const Heuristica *heuris) : heuris(heuris){}
+};
 
 class Tablero
 {
@@ -311,8 +339,9 @@ public:
 
 int main()
 {
-
-	sf::RenderWindow window(sf::VideoMode({800, 600}), "Proyectiiiiiiiiiiiin");
+	const sf::Color colorFondo=sf::Color(224,140,138);//color salmon para que sea el fondo
+	const sf::Color colorRecuadros=sf::Color(162, 68, 59); // color más oscuro para el título
+	sf::RenderWindow window(sf::VideoMode({1450, 1200}), "Proyectiiiiiiiiiiiin");
 	window.setFramerateLimit(60);
 	while (window.isOpen())
 	{
@@ -324,7 +353,7 @@ int main()
 			}
 		}
 
-		window.clear(sf::Color::White);
+		window.clear(colorFondo);
 		// Aquí puedes dibujar el tablero y las piezas del 8-puzzle
 		window.display();
 	}
