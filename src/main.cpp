@@ -6,7 +6,11 @@
 #include <random> //para el shuffle
 #include <string>
 #include <vector>
-
+#include <fstream>//para el archivo de puntajes
+struct Jugador{
+	std::string nombre;
+	int puntaje;
+};
 struct Posicion
 {
 	int fil;
@@ -336,13 +340,108 @@ public:
 		return false; // es decir que trataron de mover una que no estaba a lado de la vacia
 	}
 };
-
+void verificarORegistrarJugador(const std::string& nombreBuscado) {//aqui lo que hacemos es buscar el nombre del jugador y si no existe lo metemos
+    std::ifstream archivoLectura("puntajes.txt");
+    bool encontrado = false;
+    if (archivoLectura.is_open()) {
+        std::string nombreLeido;
+        int puntajeLeido;
+        while (std::getline(archivoLectura, nombreLeido, '|') && (archivoLectura >> puntajeLeido)) {
+            archivoLectura.ignore(); 
+            if (nombreLeido == nombreBuscado) {
+                encontrado = true;
+                break;
+            }
+        }
+        archivoLectura.close();
+    }
+    if (!encontrado) {
+        std::ofstream archivoEscritura("puntajes.txt", std::ios::app);
+        if (archivoEscritura.is_open()) {
+            archivoEscritura << nombreBuscado << "|" << 0 << "\n";
+            archivoEscritura.close();
+        }
+    }
+}
 int main()
 {
 	const sf::Color colorFondo=sf::Color(224,140,138);//color salmon para que sea el fondo
-	const sf::Color colorRecuadros=sf::Color(162, 68, 59); // color más oscuro para el título
-	sf::RenderWindow window(sf::VideoMode({1450, 1200}), "Proyectiiiiiiiiiiiin");
+	const sf::Color colorRecuadros=sf::Color(162, 68, 59); 
+	const sf::Color colordentro=sf::Color(162, 68, 59);
+	sf::Font fuente;
+	if (!fuente.openFromFile("assets/fonts/Oswald-VariableFont_wght.ttf")) {
+    return -1;
+	}
+	enum class EstadoJuego{//aqui vamos a poder controlar la pantalla que aparece segun lo que se tenga
+		MENU,
+		MODOMANUAL,
+		MODOIA,
+		VICTORIA,
+	};
+	sf::Text titulo(fuente, "8-PUZZLE", 120);
+	titulo.setFillColor(sf::Color::White);
+	sf::Text manual(fuente,"Modo manual",65);
+	manual.setFillColor(sf::Color::White);
+	sf::Text modoIa(fuente,"Modo IA",65);
+	modoIa.setFillColor(sf::Color::White);
+	sf::RectangleShape recuadroManual({350,100});
+	recuadroManual.setFillColor(colorRecuadros);
+	sf::RectangleShape recuadroIA({350,100});
+	recuadroIA.setFillColor(colorRecuadros);
+	bool pidiendoNombre = false;
+	std::string nombreUsuario = "";
+	sf::RectangleShape recuadroNombre({350.f, 80.f});//recuadro de nombre
+	recuadroNombre.setFillColor(sf::Color(120, 45, 38)); // Un tono un poco más oscuro para diferenciarlo
+	recuadroNombre.setOrigin({175.f, 40.f});
+	sf::Text textoNombre(fuente, "Nombre: ", 40);
+	textoNombre.setFillColor(sf::Color::White);
+
+
+		sf::FloatRect limites = titulo.getLocalBounds();
+		titulo.setOrigin({limites.position.x + limites.size.x / 2.f, limites.position.y + limites.size.y / 2.f});
+		sf::FloatRect limitesManual=manual.getLocalBounds();//Texto de modo manual
+		manual.setOrigin({limitesManual.position.x+limitesManual.size.x/2.f,limitesManual.position.y+limitesManual.size.y/2.f});
+		recuadroManual.setOrigin({175,50});//recuadro modo manual
+		sf::FloatRect limitesIa=modoIa.getLocalBounds();//modo ia texto
+		modoIa.setOrigin({limitesIa.position.x+limitesIa.size.x/2.f,limitesIa.position.y+limitesIa.size.y/2.f});
+		recuadroIA.setOrigin({172,50});
+		//ahora vamos a dibujar el tablero ideal pero solo en menu
+		bool enMenu = true;
+			int metaMenu[3][3] = {
+   				 {1, 2, 3},
+    			{4, 5, 6},
+    			{7, 8, 0}
+			};
+
+			const float tamCasilla = 160.f;
+			const float espacio = 10.f;
+			const float inicioX = 362.5f - 250.f; 
+			const float inicioY = 400.f;          
+
+			sf::RectangleShape casilla({tamCasilla, tamCasilla});
+		sf::RectangleShape recuadroObjetivo({1200.f, 160.f});
+		recuadroObjetivo.setFillColor(colorRecuadros);
+		recuadroObjetivo.setOrigin({600.f, 80.f});
+		sf::Text textoObjetivo(fuente, 
+    	L"El objetivo del juego es ordenar las piezas de 1 a 8 realizando el desplazamiento\n"
+    	L"de una pieza a la vez, utilizando el único espacio libre disponible.", 36);
+		textoObjetivo.setFillColor(sf::Color::White);
+
+		sf::FloatRect limObj = textoObjetivo.getLocalBounds();
+		textoObjetivo.setOrigin({limObj.position.x + limObj.size.x / 2.f, limObj.position.y + limObj.size.y / 2.f});
+		
+		sf::RenderWindow window(sf::VideoMode({1450, 1200}), "Proyectiiiiiiiiiiiin");
+	titulo.setPosition({window.getSize().x / 2.f, 170.f});
+	manual.setPosition({window.getSize().x/2.f+362.5f,450.f});
+	recuadroManual.setPosition({window.getSize().x/2.f+362.5f,450.f});
+	modoIa.setPosition({window.getSize().x/2.f+362.5f,850.f});
+	recuadroIA.setPosition({window.getSize().x/2.f+362.5f,850.f});
+	textoObjetivo.setPosition({window.getSize().x / 2.f, 1070.f});
+	recuadroObjetivo.setPosition({window.getSize().x / 2.f, 1070.f});
+	recuadroNombre.setPosition({window.getSize().x / 2.f + 362.5f, 570.f});
+	textoNombre.setPosition({(window.getSize().x / 2.f + 362.5f) - 160.f, 545.f});
 	window.setFramerateLimit(60);
+	EstadoJuego estadoActual=EstadoJuego::MENU;
 	while (window.isOpen())
 	{
 		while (const std::optional event = window.pollEvent())
@@ -351,10 +450,84 @@ int main()
 			{
 				window.close();
 			}
-		}
-
+			if (const auto* clic = event->getIf<sf::Event::MouseButtonPressed>()){////detectar clic en general
+				if(estadoActual==EstadoJuego::MENU){//AQUI SE DETECTA TODOS LOS CLICS DENTRO DE MENUUU
+            		if (clic->button == sf::Mouse::Button::Left){
+                		sf::Vector2f posMouse = window.mapPixelToCoords(clic->position);//sacamos la posicion del mouse para luego checar si esta en algun recuadro
+                if (recuadroManual.getGlobalBounds().contains(posMouse))
+                {
+                    pidiendoNombre = true;
+                }
+                else if (recuadroIA.getGlobalBounds().contains(posMouse))
+                {
+                    estadoActual = EstadoJuego::MODOIA;
+                }
+			}}}
+				if (estadoActual == EstadoJuego::MENU && pidiendoNombre){
+    				if (const auto* texto = event->getIf<sf::Event::TextEntered>()){
+        				if (texto->unicode == 13) // confirmamos y entramos a Modo Manual
+        				{
+            				if (!nombreUsuario.empty()){
+        					verificarORegistrarJugador(nombreUsuario);
+        					estadoActual = EstadoJuego::MODOMANUAL;
+							}
+						}
+        				
+        				else if (texto->unicode == 8){ // borrar última letra{
+            			if (!nombreUsuario.empty()) {
+                			nombreUsuario.pop_back();
+            				}
+        			}
+        		else if (texto->unicode >= 32 && texto->unicode < 128){
+            	if (nombreUsuario.size() < 12) { 
+                nombreUsuario += static_cast<char>(texto->unicode);
+            	}
+			}
+        		textoNombre.setString("Nombre: " + nombreUsuario);
+    			}
+				
+            }
+        }
+				
+		if(estadoActual==EstadoJuego::MENU){
 		window.clear(colorFondo);
-		// Aquí puedes dibujar el tablero y las piezas del 8-puzzle
+		window.draw(titulo);
+		window.draw(recuadroManual);
+		window.draw(manual);
+		window.draw(recuadroIA);
+		window.draw(modoIa);
+		window.draw(recuadroObjetivo);
+		window.draw(textoObjetivo);
+		//aqui vamos a dibujar el recuadro ESTATICO
+		for (int fil = 0; fil < 3; ++fil) {
+        for (int col = 0; col < 3; ++col) {
+            float posX = inicioX + col * (tamCasilla + espacio);//aqui vamos sabiendo la posicion de cada recuadro
+            float posY = inicioY + fil * (tamCasilla + espacio);
+
+            casilla.setPosition({posX, posY});
+
+            if (metaMenu[fil][col] == 0) {
+                casilla.setFillColor(sf::Color(162, 68, 59, 90)); 
+                window.draw(casilla);
+            } else {
+                casilla.setFillColor(colorRecuadros);
+                window.draw(casilla);
+                sf::Text num(fuente, std::to_string(metaMenu[fil][col]), 75);
+                num.setFillColor(sf::Color::White);
+                sf::FloatRect lim = num.getLocalBounds();
+                num.setOrigin({lim.position.x + lim.size.x / 2.f, lim.position.y + lim.size.y / 2.f});
+                num.setPosition({posX + tamCasilla / 2.f, posY + tamCasilla / 2.f});
+                
+                window.draw(num);
+            }
+        }
+    }
+	if(pidiendoNombre==true){
+		window.draw(recuadroNombre);
+    	window.draw(textoNombre);
+	}
+		}
+		
 		window.display();
 	}
 	return 0;
