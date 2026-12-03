@@ -525,10 +525,10 @@ int main()
 	jugardeNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	jugamosNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	float centroDerX = window.getSize().x / 2.f + 362.5f;
-	recuadroNivel1.setPosition({centroDerX - 95.f, 680.f});
-	textoNivel1.setPosition({centroDerX - 95.f, 680.f});
-	recuadroNivel2.setPosition({centroDerX + 95.f, 680.f});
-	textoNivel2.setPosition({centroDerX + 95.f, 680.f});
+	recuadroNivel1.setPosition({centroDerX - 95.f, 640.f});
+	textoNivel1.setPosition({centroDerX - 95.f, 640.f});
+	recuadroNivel2.setPosition({centroDerX + 95.f, 640.f});
+	textoNivel2.setPosition({centroDerX + 95.f, 640.f});
 	window.setFramerateLimit(60);
 	EstadoJuego estadoActual=EstadoJuego::MENU;
 	while (window.isOpen())
