@@ -37,6 +37,61 @@ struct Estado
 					return {i, j};
 		return {0, 0};
 	}
+
+
+	int contarInversiones() const
+	{
+		int plano[9], k = 0, inv = 0;
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				plano[k++] = m[i][j];
+		for (int i = 0; i < 8; i++)
+		{
+			if (plano[i] == 0)
+				continue;
+			for (int j = i + 1; j < 9; j++)
+				if (plano[j] != 0 && plano[i] > plano[j])
+					inv++;
+		}
+		return inv;
+	}
+
+	bool esResolublePara(const Estado &meta) const { // se puede llegar a la meta solo si ambos estados tienen la misma paridad de inversiones
+		return contarInversiones() % 2 == meta.contarInversiones() % 2;
+	}
+};
+
+class TablaHash{
+	private:
+	std::unordered_map<int,Estado>tabla;
+	public:
+		void insertar(const Estado& estado){
+			int hash=0;
+			//la funcion que se hara es convertir la matriz en un int grande aprovechando que cada matriz es distinta
+			for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//aqui solo vamos recorriendo hasta tener nuestro int
+
+				}
+			}
+			//vamos a indexar
+			tabla[hash]=estado;
+		}
+		int encontrarClave(const Estado &estado)const{
+			int hash=0;
+				for(int i=0;i<3;i++){
+				for(int j=0;j<3;j++){
+					hash=hash*10+estado.m[i][j];//se copio el codigo de arriba para sacar el valor
+
+				}
+			}
+			if(tabla.find(hash)!=tabla.end()){//si esta dentro o no
+				return hash;
+			}
+			else {
+				return -1;
+			}
+		}
 };
 
 class Heuristica
@@ -91,38 +146,6 @@ public:
 	}
 };
 
-class TablaHash{
-	private:
-	std::unordered_map<int,Estado>tabla;
-	public:
-		void insertar(const Estado& estado){
-			int hash=0;
-			//la funcion que se hara es convertir la matriz en un int grande aprovechando que cada matriz es distinta
-			for(int i=0;i<3;i++){
-				for(int j=0;j<3;j++){
-					hash=hash*10+estado.m[i][j];//aqui solo vamos recorriendo hasta tener nuestro int
-
-				}
-			}
-			//vamos a indexar
-			tabla[hash]=estado;
-		}
-		int encontrarClave(const Estado &estado)const{
-			int hash=0;
-				for(int i=0;i<3;i++){
-				for(int j=0;j<3;j++){
-					hash=hash*10+estado.m[i][j];//se copio el codigo de arriba para sacar el valor
-
-				}
-			}
-			if(tabla.find(hash)!=tabla.end()){//si esta dentro o no
-				return hash;
-			}
-			else {
-				return -1;
-			}
-		}
-};
 
 class AEstrella
 {
@@ -134,7 +157,8 @@ private:
 		int g; // sus movimientos/costo
 		int h; // heuristica
 		int padre;
-	}
+		Posicion movinto; // la casilla que se movió
+	};
 
 	struct EntraCola
 	{
@@ -145,16 +169,24 @@ private:
 		// cola de prioridad saca el mayor, aquí el menor es prioridad el de arriba es el menor
 		bool operator<(const EntraCola &otra) const
 		{
-			if (f != &otra)
+			if (f != otra.f)
 				return f > otra.f;
 			if (h != otra.h)
 				return h > otra.h;
 			return idx < otra.idx;
 		}
-	}
+	};
 
 	const Heuristica *heuris;
-	bool metaEncontda;
+	
+	int buscar(const Estado &inicio, const Estado &meta, int maxProfund, std::vector<Nodo> &nodos, int &expandidos, bool &encontroMeta) const {
+		nodos.clear();
+		expandidos = 0;
+		encontroMeta = false;
+
+		nodos.push_back({inicio, 0, heuris->calcular(inicio, meta), -1, {-1, -1}});
+		
+	}
 
 	public:
 		AEstrella(const Heuristica *heuris) : heuris(heuris), metaEncontda(0);
