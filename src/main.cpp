@@ -178,6 +178,40 @@ private:
 	};
 
 	const Heuristica *heuris;
+
+//convierte el tablero en un numero unico (la misma idea que usa TablaHash) para identificar el estado
+	static int codificarEstado(const Estado &estado) {
+		int clave = 0;
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				clave = clave * 10 + estado.m[i][j]; // 9 digitos como maximo, cabe en un int
+		return clave;
+	}
+
+	// crea los estados que resultan de mover el espacio vacio (arriba, abajo, izquierda, derecha) del nodo padre
+	void generarSucesores(const std::vector<Nodo> &nodos, int idxPadre, const Estado &meta, std::vector<Nodo> &sucesores) const {
+		sucesores.clear();
+		const Nodo &padre = nodos[idxPadre];
+		Posicion vacio = padre.estado.buscarVacio();
+		int dFil[4] = {-1, 1, 0, 0}; // arriba, abajo, izquierda, derecha
+		int dCol[4] = {0, 0, -1, 1};
+
+		for (int k = 0; k < 4; k++) {
+			int nuevaFil = vacio.fil + dFil[k]; // casilla de al lado de la vacía, es la ficha que se puede mover
+			int nuevaCol = vacio.col + dCol[k];
+			if (nuevaFil < 0 || nuevaFil > 2 || nuevaCol < 0 || nuevaCol > 2)
+				continue; // se sale del tablero, ese movimiento no existe
+
+			Nodo hijo;
+			hijo.estado = padre.estado;
+			std::swap(hijo.estado.m[vacio.fil][vacio.col], hijo.estado.m[nuevaFil][nuevaCol]);
+			hijo.g = padre.g + 1; // un movimiento mas que el padre
+			hijo.h = heuris->calcular(hijo.estado, meta);
+			hijo.padre = idxPadre;
+			hijo.movinto = {nuevaFil, nuevaCol}; // casilla de la ficha que se movió
+			sucesores.push_back(hijo);
+		}
+	}
 	
 	int buscar(const Estado &inicio, const Estado &meta, int maxProfund, std::vector<Nodo> &nodos, int &expandidos, bool &encontroMeta) const {
 		nodos.clear();
