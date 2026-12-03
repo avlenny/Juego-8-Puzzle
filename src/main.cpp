@@ -395,8 +395,21 @@ int main()
 	recuadroNombre.setOrigin({175.f, 40.f});
 	sf::Text textoNombre(fuente, "Nombre: ", 40);
 	textoNombre.setFillColor(sf::Color::White);
-
-
+	sf::RectangleShape recuadroVictoria({900.f, 400.f});//recuadro victoria
+	recuadroVictoria.setFillColor(sf::Color::White);
+	recuadroVictoria.setOutlineColor(colorRecuadros); 
+	recuadroVictoria.setOutlineThickness(15.f);      
+	recuadroVictoria.setOrigin({450.f, 200.f});    
+	sf::Text textoVictoria(fuente, "VICTORIA!!!", 130);
+	textoVictoria.setFillColor(colorRecuadros); 
+	sf::FloatRect limVic = textoVictoria.getLocalBounds();
+	textoVictoria.setOrigin({limVic.position.x + limVic.size.x / 2.f, limVic.position.y + limVic.size.y / 2.f});
+	sf::Text jugamosNuevo(fuente,"Jugar de nuevo",40);
+	sf::RectangleShape jugardeNuevo({400.f,100});
+	jugardeNuevo.setFillColor(colorRecuadros);
+	sf::FloatRect limiteJugar=jugamosNuevo.getLocalBounds();
+	jugamosNuevo.setOrigin({limiteJugar.position.x + limiteJugar.size.x / 2.f, limiteJugar.position.y + limiteJugar.size.y / 2.f});
+	jugardeNuevo.setOrigin({200.f,50.f});
 		sf::FloatRect limites = titulo.getLocalBounds();
 		titulo.setOrigin({limites.position.x + limites.size.x / 2.f, limites.position.y + limites.size.y / 2.f});
 		sf::FloatRect limitesManual=manual.getLocalBounds();//Texto de modo manual
@@ -440,8 +453,12 @@ int main()
 	recuadroObjetivo.setPosition({window.getSize().x / 2.f, 1070.f});
 	recuadroNombre.setPosition({window.getSize().x / 2.f + 362.5f, 570.f});
 	textoNombre.setPosition({(window.getSize().x / 2.f + 362.5f) - 160.f, 545.f});
+	recuadroVictoria.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f});
+	textoVictoria.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f}); 
+	jugardeNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
+	jugamosNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	window.setFramerateLimit(60);
-	EstadoJuego estadoActual=EstadoJuego::MENU;
+	EstadoJuego estadoActual=EstadoJuego::VICTORIA;
 	while (window.isOpen())
 	{
 		while (const std::optional event = window.pollEvent())
@@ -533,6 +550,15 @@ int main()
 		if(estadoActual==EstadoJuego::MODOMANUAL){
 			window.clear(colorFondo);
 			window.draw(titulo);
+		}
+		if (estadoActual==EstadoJuego::VICTORIA){
+			window.clear(colorFondo);
+			window.draw(titulo);
+			window.draw(recuadroVictoria);
+			window.draw(textoVictoria);
+			window.draw(jugardeNuevo);
+			window.draw(jugamosNuevo);
+
 		}
 		window.display();
 	}
