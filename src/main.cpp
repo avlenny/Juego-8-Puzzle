@@ -38,27 +38,6 @@ struct Estado
 		return {0, 0};
 	}
 
-
-	int contarInversiones() const
-	{
-		int plano[9], k = 0, inv = 0;
-		for (int i = 0; i < 3; i++)
-			for (int j = 0; j < 3; j++)
-				plano[k++] = m[i][j];
-		for (int i = 0; i < 8; i++)
-		{
-			if (plano[i] == 0)
-				continue;
-			for (int j = i + 1; j < 9; j++)
-				if (plano[j] != 0 && plano[i] > plano[j])
-					inv++;
-		}
-		return inv;
-	}
-
-	bool esResolublePara(const Estado &meta) const { // se puede llegar a la meta solo si ambos estados tienen la misma paridad de inversiones
-		return contarInversiones() % 2 == meta.contarInversiones() % 2;
-	}
 };
 
 class TablaHash{
@@ -219,7 +198,7 @@ private:
 		encontroMeta = false;
 
 		nodos.push_back({inicio, 0, heuris->calcular(inicio, meta), -1, {-1, -1}});
-		
+
 	}
 
 	public:
