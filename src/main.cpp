@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <fstream>//para el archivo de puntajes
+#include <ctime>//para la fecha del archivo
 struct Jugador{
 	std::string nombre;
 	int puntaje;
@@ -340,14 +341,22 @@ public:
 		return false; // es decir que trataron de mover una que no estaba a lado de la vacia
 	}
 };
+std::string obtenerFecha();
+std::string obtenerFecha(){//aqui obtenemos la fecha por parte del sistema
+	std::time_t tiempoAhora=std::time(nullptr);
+	std::tm* fechaLocal = std::localtime(&tiempoAhora);
+    char buffer[11];
+    std::strftime(buffer, sizeof(buffer), "%d/%m/%Y", fechaLocal);
+    return std::string(buffer);
+}
 void verificarORegistrarJugador(const std::string& nombreBuscado) {//aqui lo que hacemos es buscar el nombre del jugador y si no existe lo metemos
     std::ifstream archivoLectura("puntajes.txt");
     bool encontrado = false;
     if (archivoLectura.is_open()) {
         std::string nombreLeido;
         int puntajeLeido;
-        while (std::getline(archivoLectura, nombreLeido, '|') && (archivoLectura >> puntajeLeido)) {
-            archivoLectura.ignore(); 
+		std::string fecha;
+        while (std::getline(archivoLectura, nombreLeido, '|') && (archivoLectura >> puntajeLeido)&&archivoLectura.ignore() && std::getline(archivoLectura, fecha)) {
             if (nombreLeido == nombreBuscado) {
                 encontrado = true;
                 break;
@@ -358,7 +367,7 @@ void verificarORegistrarJugador(const std::string& nombreBuscado) {//aqui lo que
     if (!encontrado) {
         std::ofstream archivoEscritura("puntajes.txt", std::ios::app);
         if (archivoEscritura.is_open()) {
-            archivoEscritura << nombreBuscado << "|" << 0 << "\n";
+            archivoEscritura << nombreBuscado << "|" << 0 <<"|"<<obtenerFecha()<< "\n";
             archivoEscritura.close();
         }
     }
@@ -458,7 +467,7 @@ int main()
 	jugardeNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	jugamosNuevo.setPosition({window.getSize().x/2.f,window.getSize().y/2.f+350});
 	window.setFramerateLimit(60);
-	EstadoJuego estadoActual=EstadoJuego::VICTORIA;
+	EstadoJuego estadoActual=EstadoJuego::MENU;
 	while (window.isOpen())
 	{
 		while (const std::optional event = window.pollEvent())
