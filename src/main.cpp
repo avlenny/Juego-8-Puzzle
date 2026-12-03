@@ -418,7 +418,7 @@ int main()
 			const float inicioX = 362.5f - 250.f; 
 			const float inicioY = 400.f;          
 
-			sf::RectangleShape casilla({tamCasilla, tamCasilla});
+		sf::RectangleShape casilla({tamCasilla, tamCasilla});
 		sf::RectangleShape recuadroObjetivo({1200.f, 160.f});
 		recuadroObjetivo.setFillColor(colorRecuadros);
 		recuadroObjetivo.setOrigin({600.f, 80.f});
@@ -463,7 +463,7 @@ int main()
                     estadoActual = EstadoJuego::MODOIA;
                 }
 			}}}
-				if (estadoActual == EstadoJuego::MENU && pidiendoNombre){
+			if (estadoActual == EstadoJuego::MENU && pidiendoNombre){
     				if (const auto* texto = event->getIf<sf::Event::TextEntered>()){
         				if (texto->unicode == 13) // confirmamos y entramos a Modo Manual
         				{
@@ -472,7 +472,6 @@ int main()
         					estadoActual = EstadoJuego::MODOMANUAL;
 							}
 						}
-        				
         				else if (texto->unicode == 8){ // borrar última letra{
             			if (!nombreUsuario.empty()) {
                 			nombreUsuario.pop_back();
@@ -527,7 +526,14 @@ int main()
     	window.draw(textoNombre);
 	}
 		}
-		
+		if(estadoActual==EstadoJuego::MODOIA){
+			window.clear(colorFondo);
+			window.draw(titulo);
+		}
+		if(estadoActual==EstadoJuego::MODOMANUAL){
+			window.clear(colorFondo);
+			window.draw(titulo);
+		}
 		window.display();
 	}
 	return 0;
