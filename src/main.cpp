@@ -794,55 +794,6 @@ int main()
 			}
 		}
 
-		if (const auto *clicManual = event->getIf<sf::Event::MouseButtonPressed>())
-		{
-			if (clicManual->button == sf::Mouse::Button::Left)
-			{
-				sf::Vector2f pos = window.mapPixelToCoords(clicManual->position);
-				if (estadoActual == EstadoJuego::MODOMANUAL)
-				{
-					if (recuadroIdea.getGlobalBounds().contains(pos))
-					{
-						Posicion ficha;
-						std::string direccion;
-						if (obtenerPista(juego.GetEstado(), metaEstado, ficha, direccion))
-							textoPista.setString("Mueve el " + std::to_string(juego.getValor(ficha.fil, ficha.col)) + " hacia " + direccion);
-						else
-							textoPista.setString(L"Ya está ordenado");
-						sf::FloatRect limPista = textoPista.getLocalBounds();
-						textoPista.setOrigin({limPista.position.x + limPista.size.x / 2.f, limPista.position.y + limPista.size.y / 2.f});
-						textoPista.setPosition({centroDerX, 700.f});
-						hayPista = true;
-					}
-					else
-					{
-						for (int fil = 0; fil < 3; ++fil)
-						{
-							for (int col = 0; col < 3; ++col)
-							{
-								casilla.setPosition({inicioX + col * (tamCasilla + espacio), inicioY + fil * (tamCasilla + espacio)});
-								if (casilla.getGlobalBounds().contains(pos) && juego.trySwaap(fil, col))
-								{
-									hayPista = false;
-									if (juego.GetEstado() == metaEstado)
-										estadoActual = EstadoJuego::VICTORIA;
-								}
-							}
-						}
-					}
-				}
-				else if (estadoActual == EstadoJuego::VICTORIA && jugardeNuevo.getGlobalBounds().contains(pos))
-				{
-					hayPista = false;
-					pidiendoNombre = false; // volvemos al menu con todo limpio
-					nombreUsuario.clear();
-					textoNombre.setString("Nombre: ");
-					estadoActual = EstadoJuego::MENU;
-				}
-			}
-		}
-	}
-
 	if (estadoActual == EstadoJuego::MENU)
 	{
 		window.clear(colorFondo);
@@ -903,12 +854,12 @@ int main()
 		window.draw(titulo);
 		dibujarTablero(juego);
 		window.draw(recuadroIdea);
-        window.draw(textoIdea);
-        if (hayPista)
-        {
-            window.draw(recuadroPista);
-            window.draw(textoPista);
-        }
+		window.draw(textoIdea);
+		if (hayPista)
+		{
+			window.draw(recuadroPista);
+			window.draw(textoPista);
+		}
 	}
 	if (estadoActual == EstadoJuego::VICTORIA)
 	{
