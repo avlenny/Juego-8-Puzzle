@@ -721,7 +721,7 @@ int main()
 					}
 					else if (estadoActual == EstadoJuego::MODOMANUAL)
 					{
-						if (recuadroIdea.getGlobalBounds().contains(pos))
+						if (recuadroIdea.getGlobalBounds().contains(posMouse))
 						{
 							Posicion ficha;
 							std::string direccion;
@@ -741,7 +741,7 @@ int main()
 								for (int col = 0; col < 3; ++col)
 								{
 									casilla.setPosition({inicioX + col * (tamCasilla + espacio), inicioY + fil * (tamCasilla + espacio)});
-									if (casilla.getGlobalBounds().contains(pos) && juego.trySwaap(fil, col))
+									if (casilla.getGlobalBounds().contains(posMouse) && juego.trySwaap(fil, col))
 									{
 										hayPista = false;
 										if (juego.GetEstado() == metaEstado)
@@ -751,7 +751,7 @@ int main()
 							}
 						}
 					}
-					else if (estadoActual == EstadoJuego::VICTORIA && jugardeNuevo.getGlobalBounds().contains(pos))
+					else if (estadoActual == EstadoJuego::VICTORIA && jugardeNuevo.getGlobalBounds().contains(posMouse))
 					{
 						hayPista = false;
 						pidiendoNombre = false;
