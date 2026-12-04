@@ -692,11 +692,11 @@ int main()
 			}
 			if (const auto *clic = event->getIf<sf::Event::MouseButtonPressed>())
 			{ ////detectar clic en general
-				if (estadoActual == EstadoJuego::MENU)
-				{ // AQUI SE DETECTA TODOS LOS CLICS DENTRO DE MENUUU
-					if (clic->button == sf::Mouse::Button::Left)
+				if (clic->button == sf::Mouse::Button::Left)
+				{																	 // AQUI SE DETECTA TODOS LOS CLICS DENTRO DE MENUUU
+					sf::Vector2f posMouse = window.mapPixelToCoords(clic->position); // sacamos la posicion del mouse para luego checar si esta en algun recuadro
+					if (estadoActual == EstadoJuego::MENU)
 					{
-						sf::Vector2f posMouse = window.mapPixelToCoords(clic->position); // sacamos la posicion del mouse para luego checar si esta en algun recuadro
 						if (recuadroManual.getGlobalBounds().contains(posMouse))
 						{
 							pidiendoNombre = true;
@@ -719,6 +719,46 @@ int main()
 							recuadroNivel1.setOutlineThickness(0.f);
 						}
 					}
+					else if (estadoActual == EstadoJuego::MODOMANUAL)
+					{
+						if (recuadroIdea.getGlobalBounds().contains(pos))
+						{
+							Posicion ficha;
+							std::string direccion;
+							if (obtenerPista(juego.GetEstado(), metaEstado, ficha, direccion))
+								textoPista.setString("Mueve el " + std::to_string(juego.getValor(ficha.fil, ficha.col)) + " hacia " + direccion);
+							else
+								textoPista.setString(L"Ya está ordenado");
+							sf::FloatRect limPista = textoPista.getLocalBounds();
+							textoPista.setOrigin({limPista.position.x + limPista.size.x / 2.f, limPista.position.y + limPista.size.y / 2.f});
+							textoPista.setPosition({centroDerX, 700.f});
+							hayPista = true;
+						}
+						else
+						{
+							for (int fil = 0; fil < 3; ++fil)
+							{
+								for (int col = 0; col < 3; ++col)
+								{
+									casilla.setPosition({inicioX + col * (tamCasilla + espacio), inicioY + fil * (tamCasilla + espacio)});
+									if (casilla.getGlobalBounds().contains(pos) && juego.trySwaap(fil, col))
+									{
+										hayPista = false;
+										if (juego.GetEstado() == metaEstado)
+											estadoActual = EstadoJuego::VICTORIA;
+									}
+								}
+							}
+						}
+					}
+					else if (estadoActual == EstadoJuego::VICTORIA && jugardeNuevo.getGlobalBounds().contains(pos))
+					{
+						hayPista = false;
+						pidiendoNombre = false;
+						nombreUsuario.clear();
+						textoNombre.setString("Nombre: ");
+						estadoActual = EstadoJuego::MENU;
+					}
 				}
 			}
 			if (estadoActual == EstadoJuego::MENU && pidiendoNombre)
@@ -726,7 +766,7 @@ int main()
 
 				if (const auto *texto = event->getIf<sf::Event::TextEntered>())
 				{
-					if (texto->unicode == 13) // confirmamos y entramos a Modo Manual
+					if (texto->unicode == 13) // confirmamos y entramos al modo manual
 					{
 						if (!nombreUsuario.empty())
 						{
@@ -736,7 +776,7 @@ int main()
 						}
 					}
 					else if (texto->unicode == 8)
-					{ // borrar última letra{
+					{ // borrar última letra
 						if (!nombreUsuario.empty())
 						{
 							nombreUsuario.pop_back();
@@ -783,7 +823,7 @@ int main()
 								casilla.setPosition({inicioX + col * (tamCasilla + espacio), inicioY + fil * (tamCasilla + espacio)});
 								if (casilla.getGlobalBounds().contains(pos) && juego.trySwaap(fil, col))
 								{
-									hayPista = false; 
+									hayPista = false;
 									if (juego.GetEstado() == metaEstado)
 										estadoActual = EstadoJuego::VICTORIA;
 								}
@@ -857,10 +897,18 @@ int main()
 		window.clear(colorFondo);
 		window.draw(titulo);
 	}
-	if (estadoActual == EstadoJuego::MODOMANUAL)
+	else if (estadoActual == EstadoJuego::MODOMANUAL)
 	{
 		window.clear(colorFondo);
 		window.draw(titulo);
+		dibujarTablero(juego);
+		window.draw(recuadroIdea);
+        window.draw(textoIdea);
+        if (hayPista)
+        {
+            window.draw(recuadroPista);
+            window.draw(textoPista);
+        }
 	}
 	if (estadoActual == EstadoJuego::VICTORIA)
 	{
