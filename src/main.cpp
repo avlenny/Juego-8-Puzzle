@@ -506,6 +506,13 @@ int main()
 	registros.setFillColor(sf::Color::White);
 	sf::FloatRect limiregistro=registros.getGlobalBounds();
 	registros.setOrigin({limiregistro.position.x + limiregistro.size.x / 2.f, limiregistro.position.y + limiregistro.size.y / 2.f});
+	sf::RectangleShape saliraMenu({350.f, 80.f});
+	saliraMenu.setFillColor(sf::Color::White);
+	saliraMenu.setOrigin({175.f,40.f});
+	sf::Text salir(fuente,"Salir",60);
+	salir.setFillColor(colorRecuadros);
+	sf::FloatRect limitesalir=salir.getGlobalBounds();
+	salir.setOrigin({limitesalir.position.x + limitesalir.size.x / 2.f, limitesalir.position.y + limitesalir.size.y / 2.f});
 
 	// ahora vamos a dibujar el tablero ideal pero solo en menu
 	bool enMenu = true;
@@ -553,6 +560,8 @@ int main()
 	textoNivel2.setPosition({centroDerX + 95.f, 590.f});
 	recuadroregistro.setPosition({window.getSize().x / 2.f + 362.5f, 720.f});
 	registros.setPosition({window.getSize().x / 2.f + 362.5f, 720.f});
+	saliraMenu.setPosition({window.getSize().x/2.f+362.5f,1000});
+	salir.setPosition({window.getSize().x/2.f+362.5f,1000});
 
 	const Estado metaEstado = {{{1, 2, 3}, {4, 5, 6}, {7, 8, 0}}};
 	bool hayPista = false;
@@ -642,6 +651,11 @@ int main()
 				if (clic->button == sf::Mouse::Button::Left)
 				{																	 // AQUI SE DETECTA TODOS LOS CLICS DENTRO DE MENUUU
 					sf::Vector2f posMouse = window.mapPixelToCoords(clic->position); // sacamos la posicion del mouse para luego checar si esta en algun recuadro
+					if(estadoActual==EstadoJuego::REGISTROS){
+						if(saliraMenu.getGlobalBounds().contains(posMouse)){
+							estadoActual=EstadoJuego::MENU;
+						}
+					}
 					if (estadoActual == EstadoJuego::MENU)
 					{
 						if(recuadroregistro.getGlobalBounds().contains(posMouse)){
@@ -908,6 +922,8 @@ int main()
         			dibujarTexto(std::to_string(listaRegistros[i].puntaje), 38, 725.f, posY);
         			dibujarTexto(listaRegistros[i].fecha, 38, 1090.f, posY);
     			}
+				window.draw(saliraMenu);
+				window.draw(salir);
 	}
 	window.display();
 }
