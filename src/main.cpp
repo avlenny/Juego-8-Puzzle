@@ -305,7 +305,51 @@ void verificarORegistrarJugador(const std::string &nombreBuscado)
 		}
 	}
 }
-
+struct RegistroArchivo {
+    std::string nombre;
+    int puntaje;
+    std::string fecha;
+};
+void modificararchivo(const std::string& nombre, int nuevoPuntaje) {//pone los puntajes de los jugadores
+    std::vector<RegistroArchivo> lista;
+    std::ifstream archivoLectura("puntajes.txt");
+    if (archivoLectura.is_open()) {
+        RegistroArchivo reg;
+        while (std::getline(archivoLectura, reg.nombre, '|') && 
+               (archivoLectura >> reg.puntaje) && 
+               archivoLectura.ignore() && 
+               std::getline(archivoLectura, reg.fecha)) {
+            if (reg.nombre == nombre) {
+                reg.puntaje += nuevoPuntaje; 
+                reg.fecha = obtenerFecha(); 
+            }
+            lista.push_back(reg);
+        }
+        archivoLectura.close();
+    }
+    std::ofstream archivoEscritura("puntajes.txt");
+    if (archivoEscritura.is_open()) {
+        for (const auto& reg : lista) {
+            archivoEscritura << reg.nombre << "|" << reg.puntaje << "|" << reg.fecha << "\n";
+        }
+        archivoEscritura.close();
+    }
+}
+std::vector<RegistroArchivo> cargarRegistros() {//para imprimirlos en pantalla
+    std::vector<RegistroArchivo> lista;
+    std::ifstream archivoLectura("puntajes.txt");
+    if (archivoLectura.is_open()) {
+        RegistroArchivo reg;
+        while (std::getline(archivoLectura, reg.nombre, '|') &&
+               (archivoLectura >> reg.puntaje) &&
+               archivoLectura.ignore() &&
+               std::getline(archivoLectura, reg.fecha)) {
+            lista.push_back(reg);
+        }
+        archivoLectura.close();
+    }
+    return lista;
+}
 bool obtenerPista(const Estado &inicio, const Estado &meta, Posicion &ficha, std::string &direccion)
 {
 	if (inicio == meta)
@@ -392,8 +436,10 @@ int main()
 		MODOMANUAL,
 		MODOIA,
 		VICTORIA,
+		REGISTROS
 	};
 	Tablero juego;
+	std::vector<RegistroArchivo> listaRegistros;//para imprimir
 	int nivelactual = 1;
 	sf::Text titulo(fuente, "8-PUZZLE", 120);
 	titulo.setFillColor(sf::Color::White);
@@ -453,6 +499,14 @@ int main()
 	sf::FloatRect limitesIa = modoIa.getLocalBounds(); // modo ia texto
 	modoIa.setOrigin({limitesIa.position.x + limitesIa.size.x / 2.f, limitesIa.position.y + limitesIa.size.y / 2.f});
 	recuadroIA.setOrigin({172, 50});
+	sf::RectangleShape recuadroregistro({350.f, 80.f});
+	recuadroregistro.setFillColor(colorRecuadros);
+	recuadroregistro.setOrigin({175.f,40.f});
+	sf::Text registros(fuente,"Registros guardados",40);
+	registros.setFillColor(sf::Color::White);
+	sf::FloatRect limiregistro=registros.getGlobalBounds();
+	registros.setOrigin({limiregistro.position.x + limiregistro.size.x / 2.f, limiregistro.position.y + limiregistro.size.y / 2.f});
+
 	// ahora vamos a dibujar el tablero ideal pero solo en menu
 	bool enMenu = true;
 	int metaMenu[3][3] = {
@@ -486,17 +540,19 @@ int main()
 	recuadroIA.setPosition({window.getSize().x / 2.f + 362.5f, 850.f});
 	textoObjetivo.setPosition({window.getSize().x / 2.f, 1070.f});
 	recuadroObjetivo.setPosition({window.getSize().x / 2.f, 1070.f});
-	recuadroNombre.setPosition({window.getSize().x / 2.f + 362.5f, 570.f});
-	textoNombre.setPosition({(window.getSize().x / 2.f + 362.5f) - 160.f, 545.f});
+	recuadroNombre.setPosition({window.getSize().x / 2.f + 362.5f, 370.f});
+	textoNombre.setPosition({(window.getSize().x / 2.f + 362.5f) - 160.f, 360.f});
 	recuadroVictoria.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f});
 	textoVictoria.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f});
 	jugardeNuevo.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f + 350});
 	jugamosNuevo.setPosition({window.getSize().x / 2.f, window.getSize().y / 2.f + 350});
 	float centroDerX = window.getSize().x / 2.f + 362.5f;
-	recuadroNivel1.setPosition({centroDerX - 95.f, 640.f});
-	textoNivel1.setPosition({centroDerX - 95.f, 640.f});
-	recuadroNivel2.setPosition({centroDerX + 95.f, 640.f});
-	textoNivel2.setPosition({centroDerX + 95.f, 640.f});
+	recuadroNivel1.setPosition({centroDerX - 95.f, 590.f});
+	textoNivel1.setPosition({centroDerX - 95.f, 590.f});
+	recuadroNivel2.setPosition({centroDerX + 95.f, 590.f});
+	textoNivel2.setPosition({centroDerX + 95.f, 590.f});
+	recuadroregistro.setPosition({window.getSize().x / 2.f + 362.5f, 720.f});
+	registros.setPosition({window.getSize().x / 2.f + 362.5f, 720.f});
 
 	const Estado metaEstado = {{{1, 2, 3}, {4, 5, 6}, {7, 8, 0}}};
 	bool hayPista = false;
@@ -588,6 +644,10 @@ int main()
 					sf::Vector2f posMouse = window.mapPixelToCoords(clic->position); // sacamos la posicion del mouse para luego checar si esta en algun recuadro
 					if (estadoActual == EstadoJuego::MENU)
 					{
+						if(recuadroregistro.getGlobalBounds().contains(posMouse)){
+							listaRegistros=cargarRegistros();
+							estadoActual=EstadoJuego::REGISTROS;
+						}
 						if (recuadroManual.getGlobalBounds().contains(posMouse))
 						{
 							pidiendoNombre = true;
@@ -635,8 +695,10 @@ int main()
 									if (casilla.getGlobalBounds().contains(posMouse) && juego.trySwaap(fil, col))
 									{
 										hayPista = false;
-										if (juego.GetEstado() == metaEstado)
+										if (juego.GetEstado() == metaEstado){
 											estadoActual = EstadoJuego::VICTORIA;
+											modificararchivo(nombreUsuario,100);
+										}
 									}
 								}
 							}
@@ -734,6 +796,8 @@ int main()
 		window.draw(recuadroNivel2);
 		window.draw(textoNivel1);
 		window.draw(textoNivel2);
+		window.draw(recuadroregistro);
+		window.draw(registros);
 		// aqui vamos a dibujar el recuadro ESTATICO
 		for (int fil = 0; fil < 3; ++fil)
 		{
@@ -827,6 +891,23 @@ int main()
 		window.draw(textoVictoria);
 		window.draw(jugardeNuevo);
 		window.draw(jugamosNuevo);
+	}
+	if(estadoActual==EstadoJuego::REGISTROS){	
+			window.clear(colorFondo);
+			window.draw(titulo);
+			dibujarTexto("JUGADOR", 45, 360.f, 300.f, colorRecuadros);
+    		dibujarTexto("PUNTAJE", 45, 725.f, 300.f, colorRecuadros);
+    		dibujarTexto("FECHA", 45, 1090.f, 300.f, colorRecuadros);
+
+    		float inicioY = 380.f;
+    		float saltoY = 60.f;
+
+    		for (size_t i = 0; i < listaRegistros.size(); ++i) {
+        			float posY = inicioY + i * saltoY;
+        			dibujarTexto(listaRegistros[i].nombre, 38, 360.f, posY);
+        			dibujarTexto(std::to_string(listaRegistros[i].puntaje), 38, 725.f, posY);
+        			dibujarTexto(listaRegistros[i].fecha, 38, 1090.f, posY);
+    			}
 	}
 	window.display();
 }
