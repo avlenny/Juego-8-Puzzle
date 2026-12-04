@@ -140,141 +140,6 @@ public:
 	}
 };
 
-class AEstrella
-{
-	// arbol de búsqueda
-private:
-	struct Nodo
-	{
-		Estado estado;
-		int g; // sus movimientos/costo
-		int h; // heuristica
-		int padre;
-		Posicion movinto; // la casilla que se movió
-	};
-
-	struct EntraCola
-	{
-		int f;
-		int h;
-		int idx;
-
-		// cola de prioridad saca el mayor, aquí el menor es prioridad el de arriba es el menor
-		bool operator<(const EntraCola &otra) const
-		{
-			if (f != otra.f)
-				return f > otra.f;
-			if (h != otra.h)
-				return h > otra.h;
-			return idx < otra.idx;
-		}
-	};
-
-	const Heuristica *heuris;
-
-	// convierte el tablero en un numero unico (la misma idea que usa TablaHash) para identificar el estado
-	static int codificarEstado(const Estado &estado)
-	{
-		int clave = 0;
-		for (int i = 0; i < 3; i++)
-			for (int j = 0; j < 3; j++)
-				clave = clave * 10 + estado.m[i][j]; // 9 digitos como maximo, cabe en un int
-		return clave;
-	}
-
-	// crea los estados que resultan de mover el espacio vacio (arriba, abajo, izquierda, derecha) del nodo padre
-	void generarSucesores(const std::vector<Nodo> &nodos, int idxPadre, const Estado &meta, std::vector<Nodo> &sucesores) const
-	{
-		sucesores.clear();
-		const Nodo &padre = nodos[idxPadre];
-		Posicion vacio = padre.estado.buscarVacio();
-		int dFil[4] = {-1, 1, 0, 0}; // arriba, abajo, izquierda, derecha
-		int dCol[4] = {0, 0, -1, 1};
-
-		for (int k = 0; k < 4; k++)
-		{
-			int nuevaFil = vacio.fil + dFil[k]; // casilla de al lado de la vacía, es la ficha que se puede mover
-			int nuevaCol = vacio.col + dCol[k];
-			if (nuevaFil < 0 || nuevaFil > 2 || nuevaCol < 0 || nuevaCol > 2)
-				continue; // se sale del tablero, ese movimiento no existe
-
-			Nodo hijo;
-			hijo.estado = padre.estado;
-			std::swap(hijo.estado.m[vacio.fil][vacio.col], hijo.estado.m[nuevaFil][nuevaCol]);
-			hijo.g = padre.g + 1; // un movimiento mas que el padre
-			hijo.h = heuris->calcular(hijo.estado, meta);
-			hijo.padre = idxPadre;
-			hijo.movinto = {nuevaFil, nuevaCol}; // casilla de la ficha que se movió
-			sucesores.push_back(hijo);
-		}
-	}
-
-	// recorre los padres desde el nodo idxFinal hasta la raiz y guarda el camino en orden de inicio a fin volteandolo al terminar
-	// el camino pues es el camino jeje, los movimientos son las casillas movidas en cada movimiento
-	void reconstruirCamino(const std::vector<Nodo> &nodos, int idxFinal, std::vector<Estado> &camino, std::vector<Posicion> &movimientos) const
-	{
-		camino.clear();
-		movimientos.clear();
-		if (idxFinal < 0 || idxFinal >= (int)nodos.size())
-			return; // indice invalido, no hay camino
-
-		for (int i = idxFinal; i != -1; i = nodos[i].padre)
-		{
-			camino.push_back(nodos[i].estado);
-			if (nodos[i].padre != -1) // la raiz no vino de ningun movimiento
-				movimientos.push_back(nodos[i].movinto);
-		}
-		// se armó de atras hacia adelante, entonces lo volteamos
-		std::reverse(camino.begin(), camino.end());
-		std::reverse(movimientos.begin(), movimientos.end());
-	}
-	int buscar(const Estado &inicio, const Estado &meta, int maxProfund, std::vector<Nodo> &nodos, int &expandidos, bool &encontroMeta) const
-	{
-		nodos.clear();
-		expandidos = 0;
-		encontroMeta = false;
-		nodos.push_back({inicio, 0, heuris->calcular(inicio, meta), -1, {-1, -1}});
-		std::priority_queue<EntraCola> abiertos;
-		std::unordered_map<int, int> mejorG; // para cada estado va a ser lo que hemos tenido
-		std::vector<Nodo> sucesores;
-		abiertos.push({nodos[0].g + nodos[0].h, nodos[0].h, 0});
-		mejorG[codificarEstado(inicio)] = 0;
-		while (!abiertos.empty())
-		{
-			EntraCola actualCola = abiertos.top();
-			abiertos.pop();
-			int idxActual = actualCola.idx;
-			if (nodos[idxActual].estado == meta)
-			{
-				encontroMeta = true;
-				return idxActual;
-			}
-			generarSucesores(nodos, idxActual, meta, sucesores);
-			expandidos++;
-			// aqui en teoria ya tenemos de q lo que podria ser bien
-			for (const Nodo &hijo : sucesores)
-			{
-				if (maxProfund > 0 && hijo.g > maxProfund)
-				{
-					continue;
-				}
-				if (mejorG.find(codificarEstado(hijo.estado)) == mejorG.end() || hijo.g < mejorG[codificarEstado(hijo.estado)])
-				{
-					mejorG[codificarEstado(hijo.estado)] = hijo.g;
-					nodos.push_back(hijo);
-					int indexHijo = nodos.size() - 1;
-					abiertos.push({hijo.g + hijo.h, hijo.h, indexHijo});
-				}
-			}
-		}
-
-		return -1;
-	}
-
-public:
-	AEstrella(const Heuristica *heuris) : heuris(heuris) {}
-};
-
 class Tablero
 {
 private:
@@ -680,6 +545,32 @@ int main()
 		}
 	};
 
+	// ---------- modo IA ----------
+	Tablero metaIA(metaEstado); // la meta que elige el jugador (por defecto 1-8)
+	int faseIA = 0;				// 0 = elige el inicio, 1 = elige la meta, 2 = la IA resuelve
+	int movimientosIA = 0;		// cuantos movimientos lleva la IA
+	sf::Clock relojIA;			// para esperar 1 segundo entre movimientos
+	sf::String mensajeIA = ""; // avisos para el jugador
+	auto dibujarTexto = [&](const sf::String &s, unsigned int tam, float x, float y, sf::Color color = sf::Color::White) // texto centrado en x,y
+	{
+		sf::Text t(fuente, s, tam);
+		t.setFillColor(color);
+		sf::FloatRect lim = t.getLocalBounds();
+		t.setOrigin({lim.position.x + lim.size.x / 2.f, lim.position.y + lim.size.y / 2.f});
+		t.setPosition({x, y});
+		window.draw(t);
+	};
+	auto botonIA = [&](float y) // copia del boton "Idea" puesta a la altura y
+	{
+		sf::RectangleShape boton = recuadroIdea;
+		boton.setPosition({centroDerX, y});
+		return boton;
+	};
+	auto dibujarBotonIA = [&](float y, const sf::String &texto)
+	{
+		window.draw(botonIA(y));
+		dibujarTexto(texto, 50, centroDerX, y);
+	};
 	window.setFramerateLimit(60);
 	EstadoJuego estadoActual = EstadoJuego::MENU;
 	while (window.isOpen())
@@ -749,6 +640,41 @@ int main()
 									}
 								}
 							}
+						}
+					}
+					else if (estadoActual == EstadoJuego::MODOIA && faseIA < 2)
+					{
+						Tablero &editado = (faseIA == 0) ? juego : metaIA; // el tablero que se esta acomodando
+						mensajeIA = "";
+						if (botonIA(560).getGlobalBounds().contains(posMouse)) // "Aleatorio" o "Restablecer"
+						{
+							if (faseIA == 0)
+								editado.cargarTablero(nivelactual);
+							else
+								editado = Tablero(metaEstado);
+						}
+						else if (botonIA(700).getGlobalBounds().contains(posMouse)) // "Siguiente" o "Resolver"
+						{
+							if (faseIA == 0)
+								faseIA = 1;
+							else if (juego.GetEstado() == metaIA.GetEstado())
+								mensajeIA = "El inicio ya es igual a la meta";
+							else
+							{
+								faseIA = 2;
+								movimientosIA = 0;
+								relojIA.restart(); // se ve el inicio 1 segundo antes del primer movimiento
+							}
+						}
+						else // si no fue un boton, tal vez fue una ficha: mismo recorrido del modo manual
+						{
+							for (int fil = 0; fil < 3; ++fil)
+								for (int col = 0; col < 3; ++col)
+								{
+									casilla.setPosition({inicioX + col * (tamCasilla + espacio), inicioY + fil * (tamCasilla + espacio)});
+									if (casilla.getGlobalBounds().contains(posMouse))
+										editado.trySwaap(fil, col);
+								}
 						}
 					}
 					else if (estadoActual == EstadoJuego::VICTORIA && jugardeNuevo.getGlobalBounds().contains(posMouse))
@@ -847,6 +773,38 @@ int main()
 	{
 		window.clear(colorFondo);
 		window.draw(titulo);
+		if (faseIA == 2 && relojIA.getElapsedTime().asSeconds() >= 1.f) // cada segundo A* da el siguiente movimiento (misma funcion de la pista)
+		{
+			relojIA.restart();
+			Posicion ficha;
+			std::string direccion;
+			if (juego.GetEstado() == metaIA.GetEstado()) // ya quedo resuelto
+			{
+				faseIA = 0;
+				metaIA = Tablero(metaEstado);
+				estadoActual = EstadoJuego::VICTORIA;
+			}
+			else if (obtenerPista(juego.GetEstado(), metaIA.GetEstado(), ficha, direccion))
+			{
+				juego.trySwaap(ficha.fil, ficha.col);
+				movimientosIA++;
+			}
+			else
+			{
+				faseIA = 0;
+				mensajeIA = L"No hay solución";
+			}
+		}
+		dibujarTablero(faseIA == 1 ? metaIA : juego);
+		if (faseIA < 2)
+		{
+			dibujarTexto(faseIA == 0 ? "Elige el inicio" : "Elige la meta", 50, centroDerX, 440);
+			dibujarBotonIA(560, faseIA == 0 ? "Aleatorio" : "Restablecer");
+			dibujarBotonIA(700, faseIA == 0 ? "Siguiente" : "Resolver");
+			dibujarTexto(mensajeIA, 36, centroDerX, 800, sf::Color(120, 45, 38));
+		}
+		else
+			dibujarTexto("Movimientos: " + std::to_string(movimientosIA), 50, centroDerX, 560);
 	}
 	else if (estadoActual == EstadoJuego::MODOMANUAL)
 	{
